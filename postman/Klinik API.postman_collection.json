@@ -1,0 +1,160 @@
+{
+  "info": {
+    "_postman_id": "98d383a8-4a51-42d2-a69a-249cd1f12d01",
+    "name": "Klinik API Laravel - CRUD P10-P12",
+    "description": "Tes login Sanctum dan CRUD Poli, Pegawai, Pasien. Jalankan berurutan dengan Collection Runner. Semua endpoint data memerlukan token hasil login.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      { "key": "token", "value": "{{token}}", "type": "string" }
+    ]
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://127.0.0.1:8000/api", "type": "string" },
+    { "key": "token", "value": "", "type": "string" },
+    { "key": "poliId", "value": "", "type": "string" },
+    { "key": "pegawaiId", "value": "", "type": "string" },
+    { "key": "pasienId", "value": "", "type": "string" }
+  ],
+  "item": [
+    {
+      "name": "00 - Login",
+      "request": {
+        "method": "POST",
+        "auth": { "type": "noauth" },
+        "header": [
+          { "key": "Accept", "value": "application/json" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"budi@klinik.com\",\n  \"password\": \"budi123\"\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": "{{baseUrl}}/login",
+        "description": "Login contoh dari DatabaseSeeder. Token disimpan otomatis untuk request selanjutnya."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Login mengembalikan HTTP 200', function () { pm.response.to.have.status(200); });",
+              "const body = pm.response.json();",
+              "pm.test('Respons memiliki token dan user', function () { pm.expect(body.token).to.be.a('string').and.not.empty; pm.expect(body.user).to.be.an('object'); });",
+              "if (body.token) pm.collectionVariables.set('token', body.token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Poli",
+      "item": [
+        {
+          "name": "01 - POST Buat Poli",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"nama_poli\": \"Poli Postman {{$timestamp}}\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/poli"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Poli berhasil dibuat (201)', function () { pm.response.to.have.status(201); });", "const body = pm.response.json();", "pm.test('Respons berisi id dan nama poli', function () { pm.expect(body.id).to.exist; pm.expect(body.nama_poli).to.include('Poli Postman'); });", "if (body.id !== undefined) pm.collectionVariables.set('poliId', String(body.id));"] } }]
+        },
+        {
+          "name": "02 - GET Daftar Poli",
+          "request": { "method": "GET", "url": "{{baseUrl}}/poli" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Daftar Poli berhasil dimuat (200)', function () { pm.response.to.have.status(200); });", "const body = pm.response.json();", "pm.test('Respons berupa array', function () { pm.expect(body).to.be.an('array'); });"] } }]
+        },
+        {
+          "name": "03 - GET Detail Poli",
+          "request": { "method": "GET", "url": "{{baseUrl}}/poli/{{poliId}}" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Detail Poli ditemukan (200)', function () { pm.response.to.have.status(200); });", "const body = pm.response.json();", "pm.test('ID detail sesuai data yang dibuat', function () { pm.expect(String(body.id)).to.eql(pm.collectionVariables.get('poliId')); });"] } }]
+        },
+        {
+          "name": "04 - PUT Ubah Poli",
+          "request": { "method": "PUT", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"nama_poli\": \"Poli Postman Diperbarui\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/poli/{{poliId}}" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Poli berhasil diubah (200)', function () { pm.response.to.have.status(200); });", "const body = pm.response.json();", "pm.test('Nama poli berubah', function () { pm.expect(body.nama_poli).to.eql('Poli Postman Diperbarui'); });"] } }]
+        },
+        {
+          "name": "05 - DELETE Hapus Poli",
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/poli/{{poliId}}" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Poli berhasil dihapus (200)', function () { pm.response.to.have.status(200); });", "const body = pm.response.json();", "pm.test('Respons mengembalikan Poli yang dihapus', function () { pm.expect(String(body.id)).to.eql(pm.collectionVariables.get('poliId')); });"] } }]
+        }
+      ]
+    },
+    {
+      "name": "Pegawai",
+      "item": [
+        {
+          "name": "01 - POST Buat Pegawai",
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"nip\": \"PM{{$timestamp}}\",\n  \"nama\": \"Pegawai Postman\",\n  \"tanggal_lahir\": \"1995-04-12\",\n  \"nomor_telepon\": \"081234567890\",\n  \"email\": \"postman.{{$timestamp}}@klinik.test\",\n  \"password\": \"rahasia123\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/pegawai" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Pegawai berhasil dibuat (201)', function () { pm.response.to.have.status(201); });", "const body = pm.response.json();", "pm.test('Data pegawai benar dan password tidak dikirim balik', function () { pm.expect(body.id).to.exist; pm.expect(body.nip).to.include('PM'); pm.expect(body).not.to.have.property('password'); });", "if (body.id !== undefined) pm.collectionVariables.set('pegawaiId', String(body.id));"] } }]
+        },
+        {
+          "name": "02 - GET Daftar Pegawai",
+          "request": { "method": "GET", "url": "{{baseUrl}}/pegawai" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Daftar Pegawai berhasil dimuat (200)', function () { pm.response.to.have.status(200); });", "pm.test('Respons berupa array', function () { pm.expect(pm.response.json()).to.be.an('array'); });"] } }]
+        },
+        {
+          "name": "03 - GET Detail Pegawai",
+          "request": { "method": "GET", "url": "{{baseUrl}}/pegawai/{{pegawaiId}}" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Detail Pegawai ditemukan (200)', function () { pm.response.to.have.status(200); });", "const body = pm.response.json();", "pm.test('ID sesuai dan password tersembunyi', function () { pm.expect(String(body.id)).to.eql(pm.collectionVariables.get('pegawaiId')); pm.expect(body).not.to.have.property('password'); });"] } }]
+        },
+        {
+          "name": "04 - PUT Ubah Pegawai",
+          "request": { "method": "PUT", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"nip\": \"PM{{$timestamp}}\",\n  \"nama\": \"Pegawai Postman Diperbarui\",\n  \"tanggal_lahir\": \"1995-04-12\",\n  \"nomor_telepon\": \"081234567890\",\n  \"email\": \"postman.{{$timestamp}}@klinik.test\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/pegawai/{{pegawaiId}}" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Pegawai berhasil diubah (200)', function () { pm.response.to.have.status(200); });", "const body = pm.response.json();", "pm.test('Nama pegawai berubah dan password tetap tersembunyi', function () { pm.expect(body.nama).to.eql('Pegawai Postman Diperbarui'); pm.expect(body).not.to.have.property('password'); });"] } }]
+        },
+        {
+          "name": "05 - DELETE Hapus Pegawai",
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/pegawai/{{pegawaiId}}" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Pegawai berhasil dihapus (200)', function () { pm.response.to.have.status(200); });", "const body = pm.response.json();", "pm.test('Respons mengembalikan Pegawai yang dihapus', function () { pm.expect(String(body.id)).to.eql(pm.collectionVariables.get('pegawaiId')); });"] } }]
+        }
+      ]
+    },
+    {
+      "name": "Pasien",
+      "item": [
+        {
+          "name": "01 - POST Buat Pasien",
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"nomor_rm\": \"PM-RM-{{$timestamp}}\",\n  \"nama\": \"Pasien Postman\",\n  \"tanggal_lahir\": \"2000-09-21\",\n  \"nomor_telepon\": \"081298765432\",\n  \"alamat\": \"Jl. Postman No. 1\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/pasien" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Pasien berhasil dibuat (201)', function () { pm.response.to.have.status(201); });", "const body = pm.response.json();", "pm.test('Respons berisi data pasien', function () { pm.expect(body.id).to.exist; pm.expect(body.nomor_rm).to.include('PM-RM-'); });", "if (body.id !== undefined) pm.collectionVariables.set('pasienId', String(body.id));"] } }]
+        },
+        {
+          "name": "02 - GET Daftar Pasien",
+          "request": { "method": "GET", "url": "{{baseUrl}}/pasien" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Daftar Pasien berhasil dimuat (200)', function () { pm.response.to.have.status(200); });", "pm.test('Respons berupa array', function () { pm.expect(pm.response.json()).to.be.an('array'); });"] } }]
+        },
+        {
+          "name": "03 - GET Detail Pasien",
+          "request": { "method": "GET", "url": "{{baseUrl}}/pasien/{{pasienId}}" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Detail Pasien ditemukan (200)', function () { pm.response.to.have.status(200); });", "const body = pm.response.json();", "pm.test('ID detail sesuai data yang dibuat', function () { pm.expect(String(body.id)).to.eql(pm.collectionVariables.get('pasienId')); });"] } }]
+        },
+        {
+          "name": "04 - PUT Ubah Pasien",
+          "request": { "method": "PUT", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"nomor_rm\": \"PM-RM-{{$timestamp}}\",\n  \"nama\": \"Pasien Postman Diperbarui\",\n  \"tanggal_lahir\": \"2000-09-21\",\n  \"nomor_telepon\": \"081298765432\",\n  \"alamat\": \"Jl. Postman No. 2\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/pasien/{{pasienId}}" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Pasien berhasil diubah (200)', function () { pm.response.to.have.status(200); });", "const body = pm.response.json();", "pm.test('Nama dan alamat pasien berubah', function () { pm.expect(body.nama).to.eql('Pasien Postman Diperbarui'); pm.expect(body.alamat).to.eql('Jl. Postman No. 2'); });"] } }]
+        },
+        {
+          "name": "05 - DELETE Hapus Pasien",
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/pasien/{{pasienId}}" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Pasien berhasil dihapus (200)', function () { pm.response.to.have.status(200); });", "const body = pm.response.json();", "pm.test('Respons mengembalikan Pasien yang dihapus', function () { pm.expect(String(body.id)).to.eql(pm.collectionVariables.get('pasienId')); });"] } }]
+        }
+      ]
+    },
+    {
+      "name": "99 - Logout",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{}", "options": { "raw": { "language": "json" } } },
+        "url": "{{baseUrl}}/logout"
+      },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Logout berhasil (200)', function () { pm.response.to.have.status(200); });", "pm.collectionVariables.unset('token');"] } }]
+    }
+  ]
+}
